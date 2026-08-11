@@ -51,14 +51,18 @@ class SemanticChunker:
             if not block:
                 continue
             lines = block.splitlines()
-            heading = detect_heading(lines[0]) if len(lines) <= 2 else None
-            if heading:
-                active_section = heading
-                remaining = " ".join(lines[1:]).strip()
-                if remaining:
-                    items.append((remaining, active_section))
-            else:
-                items.append((block, active_section))
+            paragraph_lines: list[str] = []
+            for line in lines:
+                heading = detect_heading(line)
+                if heading:
+                    if paragraph_lines:
+                        items.append((" ".join(paragraph_lines).strip(), active_section))
+                        paragraph_lines = []
+                    active_section = heading
+                else:
+                    paragraph_lines.append(line.strip())
+            if paragraph_lines:
+                items.append((" ".join(paragraph_lines).strip(), active_section))
         return items, active_section
 
     def _pack(self, paragraphs: list[tuple[str, str | None]]) -> list[tuple[str, str | None]]:

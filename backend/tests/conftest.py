@@ -18,8 +18,11 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     from app.db.database import Base, engine
     engine.dispose()
     from app.main import create_app
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
     with TestClient(create_app()) as test_client:
         yield test_client
+    Base.metadata.drop_all(bind=engine)
     get_settings.cache_clear()
 
 

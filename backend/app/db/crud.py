@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Chunk, Document
+from app.db.models import Chunk, Conversation, Document, EvaluationResult, Message
 from app.ingestion.chunker import ChunkRecord
 from app.ingestion.pdf_processor import ExtractedDocument
 
@@ -28,3 +28,39 @@ def list_documents(db: Session) -> list[Document]:
 
 def get_document(db: Session, document_id: str) -> Document | None:
     return db.get(Document, document_id)
+
+
+def get_or_create_conversation(db: Session, conversation_id: str | None = None) -> Conversation:
+    """Load a conversation or create a new durable thread."""
+    if conversation_id:
+        conversation = db.get(Conversation, conversation_id)
+        if conversation is None:
+            raise ValueError("Conversation not found.")
+        return conversation
+    conversation = Conversation()
+    db.add(conversation)
+    db.flush()
+    return conversation
+
+
+def add_message(db: Session, conversation_id: str, role: str, content: str) -> Message:
+    message = Message(conversation_id=conversation_id, role=role, content=content)
+    db.add(message)
+    db.flush()
+    return message
+
+
+def recent_messages(db: Session, conversation_id: str, limit: int) -> list[Message]:
+    statement = select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at.desc()).limit(limit)
+    return list(reversed(list(db.scalars(statement).all())))
+
+
+def create_evaluation_result(db: Session, result: EvaluationResult) -> EvaluationResult:
+    db.add(result)
+    db.commit()
+    db.refresh(result)
+    return result
+
+
+def latest_evaluation_result(db: Session) -> EvaluationResult | None:
+    return db.scalar(select(EvaluationResult).order_by(EvaluationResult.created_at.desc()))

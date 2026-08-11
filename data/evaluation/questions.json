@@ -1,0 +1,8 @@
+[
+  {
+    "question": "What methodology does the sample paper use?",
+    "expected_answer": "The answer should name the method stated in the uploaded sample paper.",
+    "expected_document": "sample-research-paper.pdf",
+    "expected_pages": [1]
+  }
+]

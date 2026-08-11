@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./data/uploads")
     processed_dir: Path = Path("./data/processed")
     vector_db_path: Path = Path("./data/vectorstore")
+    embedding_provider: str = "local"
+    local_embedding_dimension: int = Field(default=384, ge=64, le=4096)
+    mistral_embedding_dimension: int | None = Field(default=None, ge=64, le=8192)
+    embedding_timeout_seconds: float = Field(default=30.0, ge=1.0, le=120.0)
     max_upload_size_mb: int = Field(default=50, ge=1, le=500)
     chunk_size: int = Field(default=1200, ge=200, le=10000)
     chunk_overlap: int = Field(default=180, ge=0, le=2000)
@@ -25,6 +29,9 @@ class Settings(BaseSettings):
     rerank_top_k: int = Field(default=5, ge=1, le=20)
     hybrid_alpha: float = Field(default=0.7, ge=0.0, le=1.0)
     max_context_tokens: int = Field(default=6000, ge=500)
+    chat_timeout_seconds: float = Field(default=45.0, ge=1.0, le=180.0)
+    chat_max_tokens: int = Field(default=1200, ge=64, le=8000)
+    conversation_history_limit: int = Field(default=6, ge=0, le=30)
     log_level: str = "INFO"
     demo_mode: bool = True
     ocr_provider: str = "none"

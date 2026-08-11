@@ -16,6 +16,7 @@ from app.db.models import Document
 from app.ingestion.chunker import SemanticChunker
 from app.ingestion.pdf_processor import PyMuPDFProcessor
 from app.models.schemas import ChunkResponse, DocumentDetailResponse, DocumentResponse, UploadResponse
+from app.retrieval.factory import create_retriever
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -52,6 +53,7 @@ async def upload_document(file: UploadFile = File(...), db: Session = Depends(ge
         if not chunks:
             raise ValueError("No indexable text could be extracted from this PDF.")
         document = crud.create_document(db, filename=filename, stored_filename=stored_filename, sha256=digest, extracted=extracted, chunks=chunks)
+        create_retriever(db, settings).sync()
         logger.info("document_processed document_id=%s pages=%s chunks=%s", document.id, document.page_count, len(chunks))
         return UploadResponse(document=serialize_document(document))
     except ValueError as exc:

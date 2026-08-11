@@ -1,0 +1,5 @@
+const labels = { retrieval_precision: "Retrieval precision", retrieval_recall: "Retrieval recall", faithfulness: "Answer faithfulness", citation_accuracy: "Citation accuracy" };
+
+export default function Evaluation({ result }) {
+  return <section className="evaluation"><div><p className="eyebrow">Evaluation dashboard</p><h2>RAG quality signals</h2><p>Metrics from the most recent labelled evaluation run.</p></div>{!result ? <p className="muted">No stored evaluation run yet. Run <code>python scripts/evaluate_rag.py</code> after indexing labelled papers.</p> : <><div className="metric-grid">{Object.entries(labels).map(([key, label]) => <article key={key}><span>{label}</span><strong>{(result[key] * 100).toFixed(1)}%</strong></article>)}<article><span>Average latency</span><strong>{result.average_latency_ms.toFixed(0)} ms</strong></article><article><span>Questions evaluated</span><strong>{result.question_count}</strong></article></div><small className="evaluation-meta">Dataset: {result.dataset_name} · {new Date(result.created_at).toLocaleString()}</small></>}</section>;
+}
