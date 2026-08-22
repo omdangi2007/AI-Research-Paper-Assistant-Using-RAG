@@ -1,42 +1,98 @@
 # ResearchRAG
 
-> A research-paper intelligence workspace for asking grounded questions, exploring evidence, extracting structured findings, and comparing papers side by side.
+<p align="center">
+  <strong>Evidence-first intelligence for research papers.</strong><br />
+  Upload PDFs, ask grounded questions, inspect citations, extract findings, and compare research—all in one local workspace.
+</p>
 
-ResearchRAG turns a local library of PDF papers into a searchable, citation-aware research assistant. Upload papers through the web interface, ask questions in natural language, inspect the retrieved evidence, generate structured paper analyses, and compare up to five papers at once.
+<p align="center">
+  <img src="https://img.shields.io/badge/backend-FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/frontend-React-61DAFB?logo=react&logoColor=white" alt="React" />
+  <img src="https://img.shields.io/badge/retrieval-FAISS%20%2B%20BM25-5B21B6" alt="FAISS and BM25" />
+  <img src="https://img.shields.io/badge/database-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite" />
+</p>
 
-## Highlights
+---
 
-- **PDF-first research library** — validates, extracts, chunks, indexes, and deduplicates uploaded papers.
-- **Hybrid retrieval** — combines local vector similarity and BM25 keyword search, with configurable weighting.
-- **Grounded chat with citations** — answers include page-level source markers and the retrieved evidence behind them.
-- **Paper intelligence** — produces structured summaries covering problem, methods, datasets, models, metrics, results, limitations, and future work.
-- **Cross-paper comparison** — creates an evidence-linked comparison table for two to five selected papers.
-- **Evaluation workflow** — run a labelled question set and persist retrieval precision/recall, faithfulness, citation accuracy, and latency metrics.
-- **Useful local defaults** — runs in demo mode with local embeddings and SQLite; Mistral services can be enabled when credentials are available.
+## Why ResearchRAG?
 
-## Architecture
+Reading a paper is only the beginning. ResearchRAG helps turn a growing PDF library into an explainable research workspace: answers stay tied to retrieved evidence, citations resolve to paper pages, and analyses remain scoped to the selected documents.
 
-```text
-React + Vite client
-        │
-        ▼
-FastAPI service ──► SQLite metadata store
-        │                    │
-        ├──► PDF extraction & semantic chunking
-        ├──► Hybrid retrieval (FAISS + BM25)
-        ├──► RAG pipeline & citation validation
-        └──► Analysis, comparison & evaluation services
+| Ask | Understand | Compare | Evaluate |
+| --- | --- | --- | --- |
+| Ask natural-language questions across one paper or the full library. | Extract methods, datasets, metrics, results, limitations, and future work. | Compare 2–5 papers in a citation-linked table. | Measure retrieval quality, faithfulness, citation accuracy, and latency. |
+
+## Key capabilities
+
+- **Secure PDF ingestion** — checks file type, size, and PDF signature before storing, extracting, chunking, and indexing content.
+- **Hybrid retrieval** — combines semantic similarity from FAISS with BM25 lexical search and configurable score weighting.
+- **Grounded answers** — retrieves supporting chunks, assembles a bounded context, generates an answer, and validates its citations.
+- **Traceable evidence** — returns document, page, excerpt, and retrieval scores alongside every answer.
+- **Research analysis** — creates structured paper briefs covering problem, motivation, methodology, data, models, metrics, results, limitations, and future work.
+- **Side-by-side comparison** — compares two to five selected papers without mixing their evidence.
+- **Offline-friendly demo mode** — uses local embeddings and a local grounded response provider by default; Mistral can be enabled for hosted models and OCR.
+
+## System design
+
+```mermaid
+flowchart LR
+    U["Researcher"] --> UI["React + Vite workspace"]
+    UI --> API["FastAPI API"]
+
+    API --> ING["PDF ingestion"]
+    ING --> EX["PyMuPDF extraction"]
+    EX --> CH["Semantic chunker"]
+    CH --> DB[("SQLite metadata")]
+    CH --> IDX["Hybrid index"]
+    IDX --> V["FAISS vectors"]
+    IDX --> K["BM25 lexical index"]
+
+    API --> RAG["RAG pipeline"]
+    RAG --> IDX
+    RAG --> CTX["Context builder"]
+    CTX --> LLM["Local demo LLM or Mistral"]
+    LLM --> CV["Citation validator"]
+    CV --> UI
+
+    API --> ANA["Analysis + comparison"]
+    ANA --> IDX
+    API --> EVAL["Evaluation service"]
+    EVAL --> DB
+```
+
+### Grounded-answer lifecycle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Researcher
+    participant UI as Web workspace
+    participant API as FastAPI
+    participant RAG as RAG pipeline
+    participant R as Hybrid retriever
+    participant LLM as LLM provider
+
+    Researcher->>UI: Ask a question
+    UI->>API: POST /api/chat
+    API->>RAG: Create or resume conversation
+    RAG->>R: Rewrite query and retrieve evidence
+    R->>RAG: Ranked FAISS + BM25 chunks
+    RAG->>LLM: Bounded evidence context + question
+    LLM->>RAG: Draft answer
+    RAG->>RAG: Generate and validate citations
+    RAG->>API: Answer, citations, evidence, latency
+    API->>UI: Render a traceable response
 ```
 
 ## Quick start
 
 ### Prerequisites
 
-- Python 3.10 or newer
-- Node.js 18 or newer
+- Python 3.10+
+- Node.js 18+
 - npm
 
-### 1. Clone and configure
+### Install
 
 ```bash
 git clone https://github.com/<your-username>/research-rag.git
@@ -50,9 +106,9 @@ cp .env.example .env
 cd frontend && npm install && cd ..
 ```
 
-The provided configuration uses local embeddings and `DEMO_MODE=true`, so a Mistral key is not needed to explore the application.
+The default `.env` configuration runs locally with `DEMO_MODE=true` and `EMBEDDING_PROVIDER=local`; no API key is required for the demo path.
 
-### 2. Run the application
+### Run
 
 Start the API in one terminal:
 
@@ -61,87 +117,143 @@ source .venv/bin/activate
 make backend
 ```
 
-Start the client in another:
+Start the client in another terminal:
 
 ```bash
 cd frontend
 npm run dev
 ```
 
-Open the URL printed by Vite (normally [http://localhost:5173](http://localhost:5173)). The API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+Open [http://localhost:5173](http://localhost:5173). Interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+## How to use it
+
+```mermaid
+flowchart LR
+    A["1. Upload a PDF"] --> B["2. Review your library"]
+    B --> C["3. Ask a question"]
+    C --> D["4. Inspect citations and evidence"]
+    D --> E["5. Analyze or compare papers"]
+```
+
+1. Upload one or more research PDFs from the **Library** panel.
+2. Select a paper, or select up to five papers for cross-paper work.
+3. Ask a question in the **Chat** panel. Enable **Debug pipeline** to see query routing, rewriting, and context.
+4. Open the returned citations to inspect supporting pages and excerpts.
+5. Use **Summarize**, **Extract**, or **Compare papers** to turn evidence into a research brief.
+
+## API reference
+
+Every route is available beneath `/api`.
+
+| Method | Endpoint | What it does |
+| --- | --- | --- |
+| `GET` | `/health` | Reports API status and whether demo mode is active. |
+| `POST` | `/documents/upload` | Validates, extracts, chunks, and indexes a PDF. |
+| `GET` | `/documents` | Lists the indexed research library. |
+| `GET` | `/documents/{document_id}` | Returns a paper and its chunks. |
+| `POST` | `/search` | Searches chunks with hybrid retrieval. |
+| `POST` | `/chat` | Produces a grounded answer with citations and evidence. |
+| `POST` | `/papers/{document_id}/summarize` | Returns a structured evidence-backed summary. |
+| `POST` | `/papers/{document_id}/extract` | Extracts structured research information. |
+| `POST` | `/papers/compare` | Compares 2–5 selected papers. |
+| `GET` | `/evaluation` | Returns the most recently persisted evaluation run. |
+
+### Example: ask a question
+
+```bash
+curl -X POST http://localhost:8000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "question": "What evaluation metrics were used?",
+    "document_ids": ["<document-id>"]
+  }'
+```
+
+The response includes an answer, ordered citations, the evidence chunks retrieved, model metadata, and request latency.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and adjust values as needed. Secrets remain local because `.env` is ignored by Git.
+Copy `.env.example` to `.env`. The `.env` file is ignored by Git, so keys remain local.
 
-| Variable | Default | Purpose |
+| Setting | Default | Description |
 | --- | --- | --- |
-| `DEMO_MODE` | `true` | Uses local/demo answer generation when enabled. |
-| `EMBEDDING_PROVIDER` | `local` | Embedding backend: `local` or `mistral`. |
-| `MISTRAL_API_KEY` | — | Required for Mistral-backed features. |
-| `MISTRAL_CHAT_MODEL` | — | Mistral chat model identifier. |
-| `MISTRAL_EMBEDDING_MODEL` | — | Mistral embedding model identifier. |
-| `MISTRAL_OCR_MODEL` | — | Optional Mistral OCR model identifier. |
+| `DEMO_MODE` | `true` | Uses local, deterministic demo providers. |
+| `EMBEDDING_PROVIDER` | `local` | Use `local` or `mistral` embeddings. |
+| `MISTRAL_API_KEY` | — | Required when using Mistral-backed features. |
+| `MISTRAL_CHAT_MODEL` | — | Chat model identifier for Mistral mode. |
+| `MISTRAL_EMBEDDING_MODEL` | — | Embedding model identifier for Mistral mode. |
+| `MISTRAL_OCR_MODEL` | — | Optional OCR model identifier. |
 | `OCR_PROVIDER` | `none` | OCR provider selection. |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1200` / `180` | PDF chunking controls. |
-| `TOP_K` / `RERANK_TOP_K` | `8` / `5` | Retrieval result limits. |
-| `HYBRID_ALPHA` | `0.7` | Semantic-vs-keyword retrieval balance. |
-
-## API overview
-
-All endpoints are prefixed with `/api`.
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/health` | Service status and active demo mode. |
-| `POST` | `/documents/upload` | Upload and index a PDF. |
-| `GET` | `/documents` | List the research library. |
-| `GET` | `/documents/{document_id}` | Inspect a paper and its chunks. |
-| `POST` | `/search` | Search indexed paper content. |
-| `POST` | `/chat` | Ask a grounded, citation-backed question. |
-| `POST` | `/papers/{document_id}/summarize` | Generate a structured paper summary. |
-| `POST` | `/papers/{document_id}/extract` | Extract structured research information. |
-| `POST` | `/papers/compare` | Compare two to five papers. |
-| `GET` | `/evaluation` | Retrieve the latest evaluation run. |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1200` / `180` | Chunking controls. |
+| `TOP_K` / `RERANK_TOP_K` | `8` / `5` | Retrieval limits. |
+| `HYBRID_ALPHA` | `0.7` | Semantic vs. lexical score balance. |
+| `MAX_CONTEXT_TOKENS` | `6000` | Maximum evidence context passed to generation. |
 
 ## Evaluation
 
-Add labelled cases to `data/evaluation/questions.json`, then run:
+Use `data/evaluation/questions.json` to define labelled evaluation cases, then run:
 
 ```bash
 source .venv/bin/activate
 python scripts/evaluate_rag.py
 ```
 
-The command stores the latest results in the application database and reports aggregate retrieval, grounding, citation, and latency metrics.
+The evaluator stores the latest run and reports these aggregate metrics:
+
+| Metric | Meaning |
+| --- | --- |
+| Retrieval precision | Share of returned evidence that is relevant. |
+| Retrieval recall | Share of expected evidence that was recovered. |
+| Faithfulness | Whether answers stay supported by retrieved content. |
+| Citation accuracy | Whether citations map to the intended evidence. |
+| Average latency | Mean end-to-end response time. |
 
 ## Development
 
 ```bash
-# Backend tests
+# Run backend tests
 make test
 
-# Compile-check backend code
+# Compile-check the backend
 make lint
 
-# Build the production frontend
+# Build the frontend for production
 cd frontend && npm run build
 ```
 
-Local PDFs, vector indexes, processed files, SQLite databases, virtual environments, and frontend dependencies are excluded from version control. The repository keeps only placeholder files for the runtime data directories.
+> **Note:** Run the backend commands from an activated Python virtual environment. The frontend build is independent of the backend runtime.
 
-## Project layout
+## Project structure
 
 ```text
-backend/             FastAPI application, RAG pipeline, retrieval, tests
-frontend/            React + Vite research workspace
-data/evaluation/     Labelled evaluation questions and sample-paper notes
-data/uploads/        Runtime PDF uploads (ignored)
-data/processed/      Runtime extracted artifacts (ignored)
-data/vectorstore/    Runtime vector index (ignored)
-scripts/             Evaluation command-line utilities
+research-rag/
+├── backend/
+│   ├── app/
+│   │   ├── analysis/       Structured paper analysis and comparison
+│   │   ├── api/            FastAPI routes
+│   │   ├── db/             SQLAlchemy models and data access
+│   │   ├── embeddings/     Local and Mistral embedding providers
+│   │   ├── evaluation/     RAG metrics and evaluator
+│   │   ├── ingestion/      PDF processing and chunking
+│   │   ├── llm/            Local and Mistral chat providers
+│   │   ├── rag/            Context, citations, memory, and orchestration
+│   │   └── retrieval/      FAISS, BM25, and hybrid retrieval
+│   └── tests/
+├── frontend/               React + Vite application
+├── data/                   Evaluation data and ignored runtime storage
+├── scripts/                Evaluation command-line utilities
+├── .env.example            Configuration template
+└── Makefile                Common development commands
 ```
+
+## Data and security notes
+
+- Uploaded PDFs, extracted artifacts, vector indexes, and SQLite databases stay in `data/` and are excluded from source control.
+- The upload endpoint rejects empty files, oversized files, non-PDF content types, and invalid PDF signatures.
+- Existing uploads are deduplicated using a SHA-256 content hash.
+- Keep `.env` private; it may contain provider credentials.
 
 ## License
 
-No license has been specified yet. Add a license file before distributing or accepting contributions.
+No license has been specified yet. Add a `LICENSE` file before distributing the project or accepting outside contributions.
